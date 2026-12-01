@@ -1,6 +1,6 @@
 # Inventory Management System
 
-StockPulse is a full-stack inventory management application for maintaining product catalogs, suppliers, customers, purchases, sales, stock movements, reports, and role-based user access. It uses a React and Vite frontend, a Java 21 and Spring Boot REST API, and a MySQL 8 database.
+StockPulse is a full-stack inventory management application for maintaining product catalogs, suppliers, customers, purchases, sales, stock movements, reports, and role-based user access. It uses a React and Vite frontend, a Java 21 and Spring Boot REST API, and supports MySQL 8 or PostgreSQL.
 
 ## Features
 
@@ -23,7 +23,7 @@ StockPulse is a full-stack inventory management application for maintaining prod
 | Frontend | React 18, Vite 6, React Router, Axios, Bootstrap 5, Chart.js, Framer Motion |
 | Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Gradle |
 | Authentication | JWT (JJWT) and bcrypt |
-| Database | MySQL 8; H2 for test execution |
+| Database | MySQL 8 or PostgreSQL; H2 for test execution |
 | Testing | Spring Boot Test, MockMvc, JUnit 5, AssertJ |
 
 ## Project Structure
@@ -55,6 +55,23 @@ Inventory-Management-System/
 ```
 
 > **Frontend status:** the React application is complete, including authentication, dashboard, catalog CRUD screens, purchase and sales workflows, inventory adjustments, reports, user administration, profile settings, and responsive navigation.
+
+## Free-tier deployment (Vercel + Render + PostgreSQL)
+
+The backend includes a Render Blueprint and Dockerfile. This setup keeps the frontend on Vercel and runs the API on Render with a PostgreSQL database. Free service limits can include sleeping after inactivity and cold starts; check each provider's current plan limits before deploying.
+
+1. Create a PostgreSQL database with a provider that offers a free plan, such as [Aiven PostgreSQL](https://aiven.io/pricing/postgresql). Keep its host, port, database name, username, and password private.
+2. In Render, choose **New → Blueprint**, connect this GitHub repository, and follow the prompts from `render.yaml`. The Blueprint configures the API service and health check; enter the database and admin-password values when prompted. For `DB_URL`, use:
+
+   ```text
+   jdbc:postgresql://<host>:<port>/<database>?sslmode=require
+   ```
+
+3. Wait for the Render service to deploy and copy its public URL. Verify `https://<render-domain>/api/health` returns a successful health response.
+4. In Vercel, open **Settings → Environment Variables** and set `VITE_API_BASE_URL` to `https://<render-domain>/api` for Production. The Render Blueprint sets `CORS_ALLOWED_ORIGINS` to this project's Vercel origin.
+5. Redeploy the frontend in Vercel so Vite includes the API URL in its production build.
+
+Do not put database credentials, admin passwords, or JWT secrets in GitHub. Enter them only in the hosting providers' environment-variable settings. Render free services can take time to wake after inactivity.
 
 ## Prerequisites
 
@@ -115,7 +132,7 @@ Backend environment variables:
 
 | Variable | Required | Default | Purpose |
 |---|---:|---|---|
-| `DB_URL` | No | Local MySQL database URL | JDBC connection URL |
+| `DB_URL` | No | Local MySQL database URL | MySQL or PostgreSQL JDBC connection URL |
 | `DB_USERNAME` | No | `root` | Database username |
 | `DB_PASSWORD` | Yes for your MySQL setup | Empty | Database password |
 | `JWT_SECRET` | Recommended | Empty | Signs and validates JWT tokens |
@@ -247,7 +264,7 @@ The API returns resources in an envelope such as:
 
 ## Testing
 
-Backend tests use an in-memory H2 MySQL-compatible database and do not require the local MySQL server:
+Backend tests use an in-memory H2 database and do not require a separate database server:
 
 ```powershell
 cd backend
@@ -278,7 +295,7 @@ npm run preview
 ## Database Notes
 
 - JPA uses `spring.jpa.hibernate.ddl-auto=update`, so schema objects are also managed by Hibernate at startup.
-- The SQL files provide an explicit MySQL 8 initialization path.
+- The SQL files provide an explicit MySQL 8 initialization path; PostgreSQL deployments create tables through Hibernate.
 - Stock and transaction updates should be tested through the API to preserve movement history and referential integrity.
 - MySQL product and transaction values use decimal types for monetary amounts and integer quantities.
 
